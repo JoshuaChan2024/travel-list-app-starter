@@ -1,16 +1,17 @@
+
 import { useState } from "react";
 
 // Initial packing items
-const initialItems = [
-  { id: 1, description: "Shirt", quantity: 5, packed: false },
-  { id: 2, description: "Pants", quantity: 2, packed: true },
-];
+//const initialItems = [
+  //{ id: 1, description: "Shirt", quantity: 5, packed: false },
+  //{ id: 2, description: "Pants", quantity: 2, packed: true },
+//];
 
 function Logo() {
   return <h1>My Travel List</h1>;
 }
 
-function Form({ itemsProp, setItemsProp }) {
+function Form({ setItemsProp }) {
   const [description, setDescription] = useState("");
   const [quantity, setQuantity] = useState(1);
 
@@ -25,8 +26,6 @@ function Form({ itemsProp, setItemsProp }) {
     };
 
     handleAddItem(newItem);
-
-    setItemsProp((prevItems) => [...prevItems, newItem]);
 
     setDescription("");
     setQuantity(1);
@@ -46,27 +45,31 @@ function Form({ itemsProp, setItemsProp }) {
         <option value="3">3</option>
       </select>
       <input type="text" placeholder="Item name..." value={description} onChange={(e) => setDescription(e.target.value)} />
-      <button type="submit" onClick={handleAddItem}>Add</button>
+      <button type="submit">Add</button>
     </form>
   );
 }
 
-function Items({ item }) {
+function Items({ item, onDeleteItem, onUpdateItem}) {
   return (
-    <li style={{ 
-      textDecoration: item.packed ? "line-through" : "none" 
-      }}>
-      {item.description} {item.quantity}
-    </li>
+    <div>
+      <button onClick={() => onDeleteItem(item.id)}>❌</button>
+      <span style={item.packed ? {textDecoration: "line-through"}: {}}>
+        {item.description} ({item.quantity})
+      </span>
+      <button onClick={() => onUpdateItem(item.id)}>{item.packed ? "✅" : "⬜"}</button>
+    </div>
   );
 }
 
-function PackingList({ itemsProp }) {
+function PackingList({ itemsProp, onDeleteItem, onUpdateItem }) {
   return (
     <div className="list">
       <ul>
         {itemsProp.map((item) => (
-          <Items key={item.id} item={item} />
+          <li key={item.id}>
+            <Items item={item} onDeleteItem={onDeleteItem} onUpdateItem={onUpdateItem} />
+          </li>
         ))}
       </ul>
     </div>
@@ -76,21 +79,37 @@ function PackingList({ itemsProp }) {
 function Stats({ itemsProp }) {
   const numItems = itemsProp.length;
   const numPacked = itemsProp.filter((item) => item.packed).length;
-  const percentage = Math.round((numPacked / numItems) * 100);
+  const percentage = numItems === 0 ? 0 : Math.round((numPacked / numItems) * 100);
+
   return (
     <footer className="stats">
-      <em>You have {numItems} items in the list. You already packed {numPacked} ({percentage}%).</em>
+      <em>
+        You have {numItems} items in the list. You already packed {numPacked} ({percentage}%).
+      </em>
     </footer>
   );
 }
 
 function App() {
-  const [items, setItems] = useState(initialItems);
+  const [items, setItems] = useState([]);
+
+  function handleDeleteItem(id) {
+    setItems((prevItems) => prevItems.filter((item) => item.id !== id));
+  }
+
+  function handleUpdateItem(id) {
+    setItems((prevItems) => prevItems.map((item) => (item.id === id ? { ...item, packed: !item.packed } : item)));
+  }
+
   return (
     <div className="app">
       <Logo />
-      <Form itemsProp={items} setItemsProp={setItems} />
-      <PackingList itemsProp={items} />
+      <Form setItemsProp={setItems} />
+      <PackingList 
+        itemsProp={items} 
+        onDeleteItem={handleDeleteItem}
+        onUpdateItem={handleUpdateItem}
+      />
       <Stats itemsProp={items} />
     </div>
   );
